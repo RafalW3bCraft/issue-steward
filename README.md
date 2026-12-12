@@ -1,2 +1,43 @@
-# issue-steward
-AI-assisted GitHub issue triage with wallet-approved label changes on Gno.land.
+# Issue Steward
+
+Issue Steward suggests one label for a public GitHub issue. A maintainer signs an approval in a Gno realm. A separate worker checks the approved issue, adds that label on GitHub, and posts its observation to the realm. The public review page shows the issue, label, rationale, status and role addresses.
+
+## Run the signed integration tests
+
+Install Python 3.11+ and the Gno toolchain from the Onyx release used for this build, [v1.8.1-rc.1](https://github.com/gnolang/gno/tree/v1.8.1-rc.1). Point GNOROOT at that checkout. The Python app uses the standard library.
+
+    export GNOROOT=/path/to/gno
+    (cd "$GNOROOT" && go install ./gnovm/cmd/gno ./gno.land/cmd/gnokey)
+    (cd "$GNOROOT/contribs/gnodev" && go install .)
+    export PATH="$(go env GOPATH)/bin:$PATH"
+    python3 -m unittest discover -s tests -v
+
+The suite boots a local Gno chain, creates disposable keys, signs real transactions, and uses a local GitHub HTTP fixture and deterministic classifier. Cases include approval, rejection, wrong signer, stale issue, deleted label, preserving an existing label, repeated execution, and recovery after a GitHub write. Live GitHub, model and public testnet results require separate verification.
+
+## Configure and deploy on Onyx
+
+Create a public GitHub repo, enable Issues, add the labels bug, documentation, and enhancement, and record the numeric repository ID from GitHub. Use a GitHub App installation token or fine-grained token scoped to this repository with Issues write permission. Only the worker command needs the token. Fund the deployer and worker on Onyx. Keep the deployer/maintainer key in recoverable custody. The proposer may share the worker signer for this demo.
+
+    export GITHUB_REPOSITORY=YOUR_NAME/issue-steward REPOSITORY_ID=YOUR_NUMERIC_ID
+    export GNO_KEY_HOME=/path/to/maintainer-keyring GNO_KEY=maintainer
+    export DEPLOYER_ADDRESS=YOUR_G1_ADDRESS WORKER_ADDRESS=WORKER_G1_ADDRESS
+    scripts/deploy-onyx.sh simulate
+    scripts/deploy-onyx.sh publish
+    scripts/deploy-onyx.sh configure
+
+Run each step separately and retain its transaction hash. The script substitutes the deployer address in the package path, checks the network, sets gas and storage caps, and prompts for the signing password. The configure step is a separate, one-time call restricted to the account that published the realm.
+
+## Run the live flow
+
+Set GNO_RPC to https://rpc.onyx.testnets.gno.land:443, GNO_CHAIN to onyx-1 and GNO_REALM to gno.land/r/YOUR_G1_ADDRESS/issuesteward. Each command reads GNO_KEY_HOME and GNO_KEY for the selected role. For interactive signing gnokey prompts on the terminal. Unattended signing can use GNO_PASSWORD_FILE pointing to a locally protected secret file. Keep secrets outside this checkout.
+
+1. **Proposer:** Set OPENAI_MODEL and OPENAI_API_KEY in the proposer process. Run `python3 steward.py triage ISSUE_NUMBER`. Review the ID returned by Propose. Ambiguous issues may result in abstention.
+2. **Maintainer:** Read the rationale on gnoweb at the deployment URL with `:p/ID` appended. Inspect the exact issue and label. Run `python3 steward.py approve ID` or `python3 steward.py reject ID` with the maintainer signer.
+3. **Worker:** Set GITHUB_TOKEN in the worker process, switch to the worker keyring, and run `python3 steward.py run ID`. Only an approved proposal can make a write. The worker compares the stable repository and issue IDs, issue content hash, state, and available label. It verifies the label after adding it.
+4. **Anyone:** Run `python3 steward.py show ID`, view the gnoweb detail page, and check the linked GitHub issue. Repeat the worker command to verify it leaves a completed proposal alone.
+
+Use one active worker. On a transient HTTP error retry the same proposal after checking the realm. If GitHub already has the label, the worker records that observation. The worker reports what it observed; the realm cannot independently verify GitHub. A change to an issue between the final read and the GitHub write is possible. The public repo's issue text is sent to the configured model when the proposer requests triage.
+
+## References
+
+[Gno starter and testing examples](https://github.com/gnolang/getting-started) · [Gno network settings](https://docs.gno.land/resources/gnoland-networks/) · [GitHub label endpoint](https://docs.github.com/en/rest/issues/labels#add-labels-to-an-issue)
