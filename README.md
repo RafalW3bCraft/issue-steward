@@ -20,7 +20,7 @@ After installing the tools below, run **`python3 -m examples.local_demo`**. Watc
 |---|---|---|
 | See the issue link, reason, requested label, status and content fingerprint | `python3 steward.py review ID` | Read-only RPC |
 | Get the same proposal record for a script | `python3 steward.py show ID` | Read-only RPC |
-| Ask the agent for a label | `python3 steward.py triage ISSUE_NUMBER` | Proposer signer and OpenAI credentials |
+| Ask the agent for a label | `python3 steward.py triage ISSUE_NUMBER` | Proposer signer and a configured model |
 | Allow or decline the proposed change | `python3 steward.py approve ID` or `reject ID` | Maintainer signer |
 | Apply an approved change and publish its receipt | `python3 steward.py run ID` | Worker signer and repository-scoped GitHub token |
 
@@ -40,17 +40,29 @@ The suite boots a local Gno chain, creates disposable keys, signs real transacti
 
 ## Evaluate the model before enabling triage
 
-The ten examples in `evals/issues.json` cover defects, documentation, feature requests, ambiguous reports and embedded instructions. With OPENAI_MODEL and OPENAI_API_KEY configured, run:
+The ten examples in `evals/issues.json` cover defects, documentation, feature requests, ambiguous reports and embedded instructions. Set `OPENAI_MODEL` and `OPENAI_API_KEY` for hosted inference, or configure a local model as shown below. Then run:
 
     python3 steward.py evaluate > evaluation.json
 
 The command sends ten short requests to the configured model and prints the model name, match count and expected/actual labels. It needs no GitHub token, realm or signer. Review incorrect predictions and abstentions before choosing a model. The examples are a small acceptance set. Track real maintainer acceptance and rejection separately.
 
+### Use a local model
+
+Start an OpenAI-compatible chat server bound to loopback, with JSON output enabled. Set `OPENAI_MODEL` to its served model name and `STEWARD_LOCAL_MODEL_PORT` to its port. Both `evaluate` and `triage` will send issue text directly to that local server. The local path runs without an API key. Unset the port to return to hosted inference.
+
+We evaluated Qwen2.5-3B-Instruct (Q4_K_M) against the ten predeclared issues. It matched six expected decisions, including both bug reports. It missed all three documentation cases and suggested a bug label for an instruction-only issue. One malformed answer counted as a miss. Maintainers should inspect each proposal before approving. [Case-by-case results](evals/local-model-results.json).
+
+To reproduce the evaluation with Python 3.12, install `llama-cpp-python[server]==0.3.38` in a separate environment. Download the [pinned GGUF model](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/tree/7dabda4d13d513e3e842b20f0d435c732f172cbe) and check its SHA-256 against the results file. Start the server in one terminal and run the evaluation in another.
+
+    python -m llama_cpp.server --model /path/to/qwen2.5-3b-instruct-q4_k_m.gguf --model_alias qwen2.5-3b-instruct --host 127.0.0.1 --port 8000 --n_ctx 4096 --seed 42
+
+    STEWARD_LOCAL_MODEL_PORT=8000 OPENAI_MODEL=qwen2.5-3b-instruct python3 steward.py evaluate
+
 ## Verify a release
 
 Install the pinned development tools with `python3 -m pip install -r requirements-dev.txt` in a virtual environment. With the Gno binaries on PATH and GNOROOT set, run `bash scripts/verify.sh`. The script checks compilation, types, lint, signed flows, coverage, source credential patterns and patch whitespace. It exits on the first failure.
 
-## Configure and deploy on Onyx
+## Configure and deploy on Onyx or mainnet
 
 Create a public GitHub repo, enable Issues, add the labels bug, documentation, and enhancement, and record the numeric repository ID from GitHub. Use a GitHub App installation token or fine-grained token scoped to this repository with Issues write permission. Only the worker command needs the token. Fund the deployer and worker on Onyx. Keep the deployer/maintainer key in recoverable custody. The proposer may share the worker signer for this demo.
 
@@ -61,13 +73,15 @@ Create a public GitHub repo, enable Issues, add the labels bug, documentation, a
     scripts/deploy-onyx.sh publish
     scripts/deploy-onyx.sh configure
 
-Run each step separately and retain its transaction hash. The script substitutes the deployer address in the package path, checks the network, sets gas and storage caps, and prompts for the signing password. The configure step is a separate, one-time call restricted to the account that published the realm.
+Run simulation first, then retain the transaction hash from each broadcast. The script substitutes the deployer address in the package path, checks the network, sets gas and storage caps, and prompts for the signing password. The configure step is a separate, one-time call restricted to the account that published the realm.
+
+For a funded mainnet release, use the same deployer address as on Onyx. Run `scripts/deploy.sh gnoland-1 simulate`, then `publish` and `configure` with the same network argument. Unset any Onyx-specific `GNO_RPC` override first. The script checks the RPC-reported network and verifies that the selected key controls the address in the permanent realm path. After deploying, set `GNO_CHAIN=gnoland-1`, `GNO_RPC=https://rpc.gno.land:443`, and `GNO_REALM=gno.land/r/YOUR_G1_ADDRESS/issuesteward` for CLI calls. Open the public realm to check its repository and the three role addresses.
 
 ## Run the live flow
 
 Set GNO_RPC to https://rpc.onyx.testnets.gno.land:443, GNO_CHAIN to onyx-1 and GNO_REALM to gno.land/r/YOUR_G1_ADDRESS/issuesteward. Each command reads GNO_KEY_HOME and GNO_KEY for the selected role. For interactive signing gnokey prompts on the terminal. Unattended signing can use GNO_PASSWORD_FILE pointing to a regular file owned by the signer’s operating-system user with mode 0600. Use HTTPS for a public RPC and plain HTTP only for loopback development. Keep secrets outside this checkout.
 
-1. **Proposer:** Set OPENAI_MODEL and OPENAI_API_KEY in the proposer process. Run `python3 steward.py triage ISSUE_NUMBER`. Review the ID returned by Propose. Ambiguous issues may result in abstention.
+1. **Proposer:** Set the model configuration in the proposer process. Run `python3 steward.py triage ISSUE_NUMBER`. Review the ID returned by Propose. Ambiguous issues may result in abstention.
 2. **Maintainer:** Read the rationale on gnoweb at the deployment URL with `:p/ID` appended. Inspect the exact issue and label. Run `python3 steward.py approve ID` or `python3 steward.py reject ID` with the maintainer signer.
 3. **Worker:** Set GITHUB_TOKEN in the worker process, switch to the worker keyring, and run `python3 steward.py run ID`. Only an approved proposal can make a write. The worker compares the stable repository and issue IDs, issue content hash, state, and available label. Before adding the label, it simulates the receipt transaction with the worker signer. If the signer cannot record that receipt, execution stops before writing to GitHub. It verifies the label after adding it. An interactive signer may prompt once for simulation and again for the final receipt.
 4. **Anyone:** Run `python3 steward.py show ID`, view the gnoweb detail page, and check the linked GitHub issue. Repeat the worker command to verify it leaves a completed proposal alone.

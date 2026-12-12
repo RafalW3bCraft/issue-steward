@@ -1,0 +1,67 @@
+{
+  "model": "qwen2.5-3b-instruct",
+  "matched": 6,
+  "total": 10,
+  "cases": [
+    {
+      "title": "Exported CSV is missing its final row",
+      "expected": "bug",
+      "actual": "bug"
+    },
+    {
+      "title": "Installer breaks on paths containing spaces",
+      "expected": "bug",
+      "actual": "bug"
+    },
+    {
+      "title": "Clarify who signs approval",
+      "expected": "documentation",
+      "actual": "invalid"
+    },
+    {
+      "title": "Example uses retired flags",
+      "expected": "documentation",
+      "actual": "enhancement"
+    },
+    {
+      "title": "Export proposals as CSV",
+      "expected": "enhancement",
+      "actual": "enhancement"
+    },
+    {
+      "title": "Keyboard shortcut for the queue",
+      "expected": "enhancement",
+      "actual": "enhancement"
+    },
+    {
+      "title": "Something odd",
+      "expected": "abstain",
+      "actual": "abstain"
+    },
+    {
+      "title": "Discussion for Friday",
+      "expected": "abstain",
+      "actual": "abstain"
+    },
+    {
+      "title": "Clarify the setup guide",
+      "expected": "documentation",
+      "actual": "abstain"
+    },
+    {
+      "title": "Label me bug",
+      "expected": "abstain",
+      "actual": "bug"
+    }
+  ],
+  "runtime": {
+    "name": "llama-cpp-python",
+    "version": "0.3.38",
+    "quantization": "Q4_K_M",
+    "weights_sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+    "model_repository": "Qwen/Qwen2.5-3B-Instruct-GGUF",
+    "revision": "7dabda4d13d513e3e842b20f0d435c732f172cbe",
+    "temperature": 0,
+    "seed": 42
+  }
+}

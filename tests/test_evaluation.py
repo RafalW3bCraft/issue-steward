@@ -20,6 +20,14 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(report["total"], 10)
         self.assertEqual(report["cases"][0]["actual"], "abstain")
 
+    def test_invalid_prediction_is_scored_and_provider_failure_propagates(self):
+        cases = [{"title": "Help", "body": "", "expected": "abstain"}] * 2
+        report = steward.evaluate(cases, Mock(side_effect=[{}, {"label": "abstain"}]), "local")
+        self.assertEqual(report["matched"], 1)
+        self.assertEqual(report["cases"][0]["actual"], "invalid")
+        with self.assertRaises(TimeoutError):
+            steward.evaluate(cases, Mock(side_effect=TimeoutError), "local")
+
     def test_invalid_answers_cannot_propose(self):
         chain, github = Mock(), Mock()
         chain.read_string.return_value = "42"
@@ -40,6 +48,18 @@ class EvaluationTests(unittest.TestCase):
                 steward.suggest(issue)
             req.return_value = {"choices": [{"message": {"content": '{"label":"abstain"}'}}]}
             self.assertEqual(steward.suggest(issue)["label"], "abstain")
+
+    def test_local_model_is_loopback_only_and_receives_no_token(self):
+        with patch.dict(os.environ, OPENAI_MODEL="local", OPENAI_API_KEY="unused", STEWARD_LOCAL_MODEL_PORT="8123"), patch("steward.request") as req:
+            req.return_value = {"choices": [{"message": {"content": '{"label":"abstain"}'}}]}
+            self.assertEqual(steward.suggest({"title": "Help", "body": ""}), {"label": "abstain"})
+            url, token, _ = req.call_args.args
+            self.assertEqual(url, "http://127.0.0.1:8123/v1/chat/completions")
+            self.assertIsNone(token)
+            for port in ("0", "65536", "example.com"):
+                with patch.dict(os.environ, STEWARD_LOCAL_MODEL_PORT=port), self.assertRaises(steward.Stop):
+                    steward.suggest({"title": "Help", "body": ""})
+            self.assertEqual(req.call_count, 1)
 
     def test_recovery_messages(self):
         for code, headers, phrase in [
