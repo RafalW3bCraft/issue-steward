@@ -2,6 +2,14 @@
 
 Issue Steward suggests one label for a public GitHub issue. A maintainer signs an approval in a Gno realm. A separate worker checks the approved issue, adds that label on GitHub, and posts its observation to the realm. The public review page shows the issue, label, rationale and role addresses. Each proposal keeps the block heights for its creation, the maintainer’s decision and the worker’s receipt. A contributor can inspect that history without a wallet.
 
+## Follow a real issue
+
+[Open demo issue #1](https://github.com/RafalW3bCraft/issue-steward/issues/1). Its timeline shows the original `help wanted` label and the addition of `documentation`. The signed run first rejected a proposal, then approved a new one for the same issue. Only the approval led to a GitHub write. The worker read the issue back, recorded its observation and skipped a repeat execution.
+
+This check used real GitHub data, a connector for the authenticated label call, and separate signer keys on a local Gno node. A fixed label suggestion let us exercise the approval boundary independently of model availability.
+
+[Watch the 30-second local walkthrough](media/issue-steward-local-demo.mp4). The walkthrough uses a local Gno node, a sample issue and a fixed classifier. To reproduce it, follow the setup below.
+
 ## Try it locally
 
 After installing the tools below, run **`python3 -m examples.local_demo`**. Watch a pending proposal leave an issue alone, an approval add the suggested label alongside an existing one, and a rejection produce no write. To run the regression suite, use `python3 -m unittest discover -s tests -v`. The suite creates temporary local keys and issues. You can exercise approval, rejection and recovery without a GitHub token, an AI account, or public testnet funds.
