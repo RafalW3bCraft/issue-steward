@@ -9,7 +9,7 @@ export COVERAGE_FILE="$workdir/coverage" MYPY_CACHE_DIR="$workdir/mypy" RUFF_CAC
 python3 -m compileall -q steward.py examples tests
 bash -n scripts/deploy-onyx.sh
 bash -n scripts/deploy.sh
-(cd realm && gno lint .)
+(cd realm && gno lint . && gno test .)
 mypy --check-untyped-defs steward.py examples/local_demo.py
 ruff check steward.py examples tests
 coverage run --source=steward -m unittest discover -s tests -v

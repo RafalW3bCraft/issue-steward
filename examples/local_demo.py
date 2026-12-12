@@ -108,7 +108,8 @@ class DemoSession:
                 proc.kill()
                 proc.wait()
         self.stack.callback(shutdown)
-        for _ in range(200):
+        startup_deadline = time.monotonic() + 90
+        while time.monotonic() < startup_deadline:
             if proc.poll() is not None:
                 raise RuntimeError("gnodev exited before readiness")
             if "node is ready" not in (self.tmp / "node.log").read_text():

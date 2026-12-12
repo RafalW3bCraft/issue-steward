@@ -181,7 +181,7 @@ func Render(path string) string {
 			return header + "Unknown page."
 		}
 		n, err := strconv.Atoi(strings.TrimPrefix(path, "page/"))
-		if err != nil || n < 0 || n > len(entries)/20 {
+		if err != nil || n < 0 || (n > 0 && n > (len(entries)-1)/20) {
 			return header + "Unknown page."
 		}
 		page = n
