@@ -1,6 +1,22 @@
 # Issue Steward
 
-Issue Steward suggests one label for a public GitHub issue. A maintainer signs an approval in a Gno realm. A separate worker checks the approved issue, adds that label on GitHub, and posts its observation to the realm. The public review page shows the issue, label, rationale, status and role addresses.
+Issue Steward suggests one label for a public GitHub issue. A maintainer signs an approval in a Gno realm. A separate worker checks the approved issue, adds that label on GitHub, and posts its observation to the realm. The public review page shows the issue, label, rationale and role addresses. Each proposal keeps the block heights for its creation, the maintainer’s decision and the worker’s receipt. A contributor can inspect that history without a wallet.
+
+## Try it locally
+
+After installing the tools below, run **`python3 -m examples.local_demo`**. Watch a pending proposal leave an issue alone, an approval add the suggested label alongside an existing one, and a rejection produce no write. To run the regression suite, use `python3 -m unittest discover -s tests -v`. The suite creates temporary local keys and issues. You can exercise approval, rejection and recovery without a GitHub token, an AI account, or public testnet funds.
+
+## Which command should I use?
+
+| I want to… | Command | Access needed |
+|---|---|---|
+| See the issue link, reason, requested label, status and content fingerprint | `python3 steward.py review ID` | Read-only RPC |
+| Get the same proposal record for a script | `python3 steward.py show ID` | Read-only RPC |
+| Ask the agent for a label | `python3 steward.py triage ISSUE_NUMBER` | Proposer signer and OpenAI credentials |
+| Allow or decline the proposed change | `python3 steward.py approve ID` or `reject ID` | Maintainer signer |
+| Apply an approved change and publish its receipt | `python3 steward.py run ID` | Worker signer and repository-scoped GitHub token |
+
+`ISSUE_NUMBER` comes from the GitHub issue URL. `ID` is the proposal number returned by the realm. Run `review` before signing to check the chain, realm, issue and label.
 
 ## Run the signed integration tests
 
@@ -13,6 +29,18 @@ Install Python 3.11+ and the Gno toolchain from the Onyx release used for this b
     python3 -m unittest discover -s tests -v
 
 The suite boots a local Gno chain, creates disposable keys, signs real transactions, and uses a local GitHub HTTP fixture and deterministic classifier. Cases include approval, rejection, wrong signer, stale issue, deleted label, preserving an existing label, repeated execution, and recovery after a GitHub write. Live GitHub, model and public testnet results require separate verification.
+
+## Evaluate the model before enabling triage
+
+The ten examples in `evals/issues.json` cover defects, documentation, feature requests, ambiguous reports and embedded instructions. With OPENAI_MODEL and OPENAI_API_KEY configured, run:
+
+    python3 steward.py evaluate > evaluation.json
+
+The command sends ten short requests to the configured model and prints the model name, match count and expected/actual labels. It needs no GitHub token, realm or signer. Review incorrect predictions and abstentions before choosing a model. The examples are a small acceptance set. Track real maintainer acceptance and rejection separately.
+
+## Verify a release
+
+Install the pinned development tools with `python3 -m pip install -r requirements-dev.txt` in a virtual environment. With the Gno binaries on PATH and GNOROOT set, run `bash scripts/verify.sh`. The script checks compilation, types, lint, signed flows, coverage, source credential patterns and patch whitespace. It exits on the first failure.
 
 ## Configure and deploy on Onyx
 
@@ -29,11 +57,11 @@ Run each step separately and retain its transaction hash. The script substitutes
 
 ## Run the live flow
 
-Set GNO_RPC to https://rpc.onyx.testnets.gno.land:443, GNO_CHAIN to onyx-1 and GNO_REALM to gno.land/r/YOUR_G1_ADDRESS/issuesteward. Each command reads GNO_KEY_HOME and GNO_KEY for the selected role. For interactive signing gnokey prompts on the terminal. Unattended signing can use GNO_PASSWORD_FILE pointing to a locally protected secret file. Keep secrets outside this checkout.
+Set GNO_RPC to https://rpc.onyx.testnets.gno.land:443, GNO_CHAIN to onyx-1 and GNO_REALM to gno.land/r/YOUR_G1_ADDRESS/issuesteward. Each command reads GNO_KEY_HOME and GNO_KEY for the selected role. For interactive signing gnokey prompts on the terminal. Unattended signing can use GNO_PASSWORD_FILE pointing to a regular file owned by the signer’s operating-system user with mode 0600. Use HTTPS for a public RPC and plain HTTP only for loopback development. Keep secrets outside this checkout.
 
 1. **Proposer:** Set OPENAI_MODEL and OPENAI_API_KEY in the proposer process. Run `python3 steward.py triage ISSUE_NUMBER`. Review the ID returned by Propose. Ambiguous issues may result in abstention.
 2. **Maintainer:** Read the rationale on gnoweb at the deployment URL with `:p/ID` appended. Inspect the exact issue and label. Run `python3 steward.py approve ID` or `python3 steward.py reject ID` with the maintainer signer.
-3. **Worker:** Set GITHUB_TOKEN in the worker process, switch to the worker keyring, and run `python3 steward.py run ID`. Only an approved proposal can make a write. The worker compares the stable repository and issue IDs, issue content hash, state, and available label. It verifies the label after adding it.
+3. **Worker:** Set GITHUB_TOKEN in the worker process, switch to the worker keyring, and run `python3 steward.py run ID`. Only an approved proposal can make a write. The worker compares the stable repository and issue IDs, issue content hash, state, and available label. Before adding the label, it simulates the receipt transaction with the worker signer. If the signer cannot record that receipt, execution stops before writing to GitHub. It verifies the label after adding it. An interactive signer may prompt once for simulation and again for the final receipt.
 4. **Anyone:** Run `python3 steward.py show ID`, view the gnoweb detail page, and check the linked GitHub issue. Repeat the worker command to verify it leaves a completed proposal alone.
 
 Use one active worker. On a transient HTTP error retry the same proposal after checking the realm. If GitHub already has the label, the worker records that observation. The worker reports what it observed; the realm cannot independently verify GitHub. A change to an issue between the final read and the GitHub write is possible. The public repo's issue text is sent to the configured model when the proposer requests triage.
