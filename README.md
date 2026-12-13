@@ -79,6 +79,14 @@ Create a public GitHub repo, enable Issues, add the labels bug, documentation, a
     export DEPLOYER_ADDRESS=YOUR_G1_ADDRESS WORKER_ADDRESS=WORKER_G1_ADDRESS
     scripts/deploy-onyx.sh simulate
     scripts/deploy-onyx.sh publish
+
+Save the publication receipt. Check the exact package path before running configuration. This read-only query works while the realm is waiting for activation.
+
+    gnokey query -remote "${GNO_RPC:-https://rpc.onyx.testnets.gno.land:443}" \
+      vm/qpkgmeta_json -data "gno.land/r/$DEPLOYER_ADDRESS/issuesteward"
+
+When the status is `inert`, the package is already on-chain. Look up its exact path in [Onyx GPAS](https://gpas.onyx.testnets.gno.land/). If the checker is stale, keep the original transaction receipt and share the path and block with the network support team. Once the query reports `live`, run:
+
     scripts/deploy-onyx.sh configure
 
 Run simulation first, then retain the transaction hash from each broadcast. The script substitutes the deployer address in the package path, checks the network, sets gas and storage caps, and prompts for the signing password. The configure step is a separate, one-time call restricted to the account that published the realm.
