@@ -68,6 +68,8 @@ To reproduce the evaluation with Python 3.12, install `llama-cpp-python[server]=
 
 Install the pinned development tools with `python3 -m pip install -r requirements-dev.txt` in a virtual environment. With the Gno binaries on PATH and GNOROOT set, run `bash scripts/verify.sh`. The script checks compilation, types, lint, signed flows, coverage, source credential patterns and patch whitespace. It exits on the first failure.
 
+For a browser check, install Playwright in your development environment with `python3 -m pip install playwright` and `python3 -m playwright install chromium`, then run `python3 -m examples.browser_check`. Set `CHROMIUM_EXECUTABLE` to use an existing Chromium binary. The check signs local decisions, opens the rendered proposal pages, navigates by keyboard, and tests pagination at phone and desktop widths. It uses a disposable GitHub fixture.
+
 ## Configure and deploy on Onyx or mainnet
 
 Create a public GitHub repo, enable Issues, add the labels bug, documentation, and enhancement, and record the numeric repository ID from GitHub. Use a GitHub App installation token or fine-grained token scoped to this repository with Issues write permission. Only the worker command needs the token. Fund the deployer and worker on Onyx. Keep the deployer/maintainer key in recoverable custody. The proposer may share the worker signer for this demo.

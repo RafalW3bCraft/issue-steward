@@ -2,7 +2,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import steward
 
@@ -28,6 +28,17 @@ class CliSafety(unittest.TestCase):
             path.chmod(0o644)
             with self.assertRaises(steward.Stop):
                 steward.read_passphrase(path)
+
+    def test_incomplete_rpc_read_stops_the_worker_before_any_github_call(self):
+        chain = object.__new__(steward.Chain)
+        chain.realm = "gno.land/r/demo/issuesteward"
+        github = Mock()
+        for output in ("no data", "data: {", 'data: {"results":[]}',
+                       'data: {"results":[{"V":{"@type":"/gno.StringValue","value":42}}]}'):
+            with (self.subTest(output=output), patch.object(chain, "run", return_value=output),
+                  self.assertRaisesRegex(steward.Stop, "unreadable realm result")):
+                steward.execute(chain, github, "demo/issue-steward", 1)
+        self.assertEqual(github.mock_calls, [])
 
     def test_missing_config_identifies_setting(self):
         with patch.dict(os.environ, {}, clear=True), self.assertRaisesRegex(steward.Stop, "Set GNO_RPC"):

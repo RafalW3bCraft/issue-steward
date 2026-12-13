@@ -69,7 +69,7 @@ class Fixture(BaseHTTPRequestHandler):
 
 
 class DemoSession:
-    def __init__(self, stack, chain_id="dev"):
+    def __init__(self, stack, chain_id="dev", *, web_port=None):
         self.stack = stack
         self.tmp = Path(self.stack.enter_context(tempfile.TemporaryDirectory()))
         self.original = os.environ.copy()
@@ -95,8 +95,12 @@ class DemoSession:
         os.environ.update(GNO_RPC=url, GNO_CHAIN=chain_id, GNO_REALM="gno.land/r/demo/issuesteward",
                           NO_PROXY="127.0.0.1,localhost", no_proxy="127.0.0.1,localhost")
         log = self.stack.enter_context((self.tmp / "node.log").open("w+"))
-        cmd = ["gnodev", "local", "-chain-id", chain_id, "-no-web", "-no-watch", "-no-examples",
+        cmd = ["gnodev", "local", "-chain-id", chain_id, "-no-watch", "-no-examples",
                "-home", str(self.tmp / "node-home"), "-paths", os.environ["GNO_REALM"], "-node-rpc-listener", f"127.0.0.1:{rpc}", "-deploy-key", self.keys["maintainer"]]
+        if web_port is None:
+            cmd.append("-no-web")
+        else:
+            cmd.extend(["-web-listener", f"127.0.0.1:{web_port}"])
         for addr in self.keys.values():
             cmd.extend(["-add-account", addr])
         proc = subprocess.Popen(cmd + ["."], cwd=ROOT/"realm", stdout=log, stderr=log)

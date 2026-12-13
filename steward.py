@@ -139,10 +139,14 @@ class Chain:
 
     def read_string(self, expression):
         output = self.run(["query", "vm/qeval_json", "-data", f"{self.realm}.{expression}"])
-        value = json.loads(output.split("data: ", 1)[1])["results"][0]["V"]
-        if value["@type"] != "/gno.StringValue":
-            raise Stop("Unexpected Gno return type")
-        return value["value"]
+        try:
+            payload = output.split("data: ", 1)[1]
+            value = json.loads(payload)["results"][0]["V"]
+            if value["@type"] == "/gno.StringValue" and isinstance(value["value"], str):
+                return value["value"]
+        except (IndexError, KeyError, TypeError, ValueError):
+            pass
+        raise Stop("The RPC returned an unreadable realm result. Check the network and realm path, then retry.")
 
     def proposal(self, id):
         encoded = self.read_string(f"Wire({positive(id)})")
