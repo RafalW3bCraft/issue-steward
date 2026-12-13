@@ -2,6 +2,12 @@
 
 Issue Steward suggests one label for a public GitHub issue. A maintainer signs an approval in a Gno realm. A separate worker checks the approved issue, adds that label on GitHub, and posts its observation to the realm. The public review page shows the issue, label, rationale and role addresses. Each proposal keeps the block heights for its creation, the maintainer’s decision and the worker’s receipt. A contributor can inspect that history without a wallet.
 
+## Onyx deployment
+
+[Open the Onyx review page](https://onyx.testnets.gno.land/r/g1v6u8skv7n7l5cwhhs76twys96nx3773fejl2y3/issuesteward) · [Check package approval](https://gpas.onyx.testnets.gno.land/?path=gno.land/r/g1v6u8skv7n7l5cwhhs76twys96nx3773fejl2y3/issuesteward)
+
+Onyx accepted the package at block **1,825,730**. Its transaction hash is `0B368996B391CE480E0E6851646CA6BDD2C73D39A74F1602ABD960672DE385D7`. A page headed **Not Yet Enabled** means the network has received the package and an approver must enable it before anyone can use it. Once configured, the review page shows the repository and signer addresses. Open a proposal to see the requested label, decision, and any worker receipt. [Issue #2](https://github.com/RafalW3bCraft/issue-steward/issues/2) tracks the public testnet walkthrough.
+
 ## Follow a real issue
 
 [Open demo issue #1](https://github.com/RafalW3bCraft/issue-steward/issues/1). Its timeline shows the original `help wanted` label and the addition of `documentation`. The signed run first rejected a proposal, then approved a new one for the same issue. Only the approval led to a GitHub write. The worker read the issue back, recorded its observation and skipped a repeat execution.
