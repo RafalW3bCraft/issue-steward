@@ -28,7 +28,16 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 rpc=$(cd "$root" && python3 -c 'import sys; from steward import checked_rpc; print(checked_rpc(sys.argv[1]))' "$rpc")
-curl --max-time 25 -fsS "$rpc/status" | python3 -c 'import json, sys; actual=json.load(sys.stdin)["result"]["node_info"]["network"]; sys.exit(0 if actual == sys.argv[1] else f"Expected {sys.argv[1]}, got {actual}")' "$chain"
+(cd "$root" && python3 -c '
+import sys
+from steward import Stop, verify_network
+try:
+    verify_network(sys.argv[1], sys.argv[2])
+except OSError:
+    sys.exit("Could not verify the RPC network. Check the endpoint and retry before signing.")
+except Stop as error:
+    sys.exit(str(error))
+' "$rpc" "$chain")
 # Bind the permanent address-based path to the key we will actually use.
 "$key_cli" list -home "$GNO_KEY_HOME" | python3 -c '
 import re, sys

@@ -74,6 +74,17 @@ def request(url, token=None, payload=None, *, timeout=25):
         return json.load(response)
 
 
+def verify_network(rpc, expected):
+    try:
+        actual = request(rpc + "/status")["result"]["node_info"]["network"]
+    except (ValueError, TypeError, KeyError) as error:
+        raise Stop("Could not verify the RPC network. Check the endpoint and retry before signing.") from error
+    if not isinstance(actual, str) or not actual:
+        raise Stop("The RPC returned an invalid network identifier.")
+    if actual != expected:
+        raise Stop(f"Expected {expected}, got {actual!r}. Check the selected network.")
+
+
 def digest(issue):
     data = json.dumps([issue["title"], issue["body"] or ""], ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(data.encode()).hexdigest()
@@ -107,8 +118,7 @@ class Chain:
         self.realm = setting("GNO_REALM")
         if not re.fullmatch(r"gno\.land/r/[A-Za-z0-9_]+/issuesteward", self.realm):
             raise Stop("Unexpected realm path")
-        if request(self.remote + "/status")["result"]["node_info"]["network"] != self.chain:
-            raise Stop("RPC chain ID differs from GNO_CHAIN")
+        verify_network(self.remote, self.chain)
 
     def run(self, args, *, sign=False):
         cmd = [os.environ.get("GNOKEY", "gnokey"), *args, "-remote", self.remote]

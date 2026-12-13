@@ -25,6 +25,14 @@ class DeploymentTests(unittest.TestCase):
                 self.assertIn("Expected " + other, deploy(other, "publish").stderr)
                 with patch.dict(os.environ, GNO_KEY="missing"):
                     self.assertIn("does not match", deploy(chain_id, "publish").stderr)
+                # The fixture answers /status with HTTP 404. Abort before gnokey starts.
+                with patch.dict(os.environ, GNO_RPC=f"http://127.0.0.1:{session.server.server_port}",
+                                GNOKEY="/missing-test-executable"):
+                    failed = deploy(chain_id, "publish")
+                    self.assertNotEqual(failed.returncode, 0)
+                    self.assertIn("Could not verify the RPC network", failed.stderr)
+                    self.assertNotIn("Traceback", failed.stderr)
+                    self.assertNotIn("missing-test-executable", failed.stderr)
                 result = deploy(chain_id, "simulate")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 with self.assertRaises(Stop):
