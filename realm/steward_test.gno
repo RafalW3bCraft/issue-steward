@@ -6,13 +6,17 @@ import (
 )
 
 func TestQueuePagination(t *testing.T) {
-	oldRepo, oldEntries := repo, entries
-	defer func() { repo, entries = oldRepo, oldEntries }()
+	oldRepo, oldEntries, oldPath := repo, entries, webPath
+	defer func() { repo, entries, webPath = oldRepo, oldEntries, oldPath }()
 	repo = "demo/project"
+	webPath = "/r/demo/issuesteward"
 	for _, size := range []int{0, 1, 19, 20, 21, 40} {
 		entries = make([]proposal, size)
 		first := Render("")
-		if strings.Contains(first, "[Older proposals]") != (size > 20) {
+		if size > 0 && (!strings.Contains(Render("p/1"), "[All proposals]("+webPath+")") || (size <= 20 && !strings.Contains(first, "[Proposal 1]("+webPath+":p/1)"))) {
+			t.Fatal("proposal navigation must include the deployed realm path")
+		}
+		if strings.Contains(first, "[Older proposals]("+webPath+":page/1)") != (size > 20) {
 			t.Fatalf("incorrect navigation for %d proposals", size)
 		}
 		second := Render("page/1")

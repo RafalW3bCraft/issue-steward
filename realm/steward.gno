@@ -11,7 +11,7 @@ import (
 
 var maintainer = unsafe.OriginCaller()
 var proposer, worker address
-var repo, repoID string
+var repo, repoID, webPath string
 var entries []proposal
 
 type proposal struct {
@@ -51,6 +51,7 @@ func Configure(cur realm, repository, repositoryID string, proposerKey, workerKe
 	if proposerKey == "" || workerKey == "" || maintainer == workerKey {
 		panic("use a separate worker key")
 	}
+	webPath = strings.TrimPrefix(cur.PkgPath(), runtime.ChainDomain())
 	repo, repoID, proposer, worker = repository, repositoryID, proposerKey, workerKey
 }
 
@@ -173,7 +174,7 @@ func Render(path string) string {
 		p := at(id)
 		n := strconv.Itoa(p.Number)
 		return header + "## Proposal " + strconv.Itoa(id) + "\n\nIssue [#" + n + "](https://github.com/" + repo + "/issues/" + n +
-			") · Add **" + p.Label + "**\n\n**Reason for the suggestion**\n\n    " + p.Reason + "\n\n**Decision and outcome**\n\n" + statusText(p.Status) + "\n" + history(p) + "\n\n[All proposals](:)\n\n### Verification details\n\nIssue content digest: `" + p.Digest + "`\n\n" + roles
+			") · Add **" + p.Label + "**\n\n**Reason for the suggestion**\n\n    " + p.Reason + "\n\n**Decision and outcome**\n\n" + statusText(p.Status) + "\n" + history(p) + "\n\n[All proposals](" + webPath + ")\n\n### Verification details\n\nIssue content digest: `" + p.Digest + "`\n\n" + roles
 	}
 	page := 0
 	if path != "" {
@@ -194,10 +195,10 @@ func Render(path string) string {
 	for i := start; i > 0 && i > start-20; i-- {
 		p := at(i)
 		s := strconv.Itoa(i)
-		result += "- [Proposal " + s + "](:p/" + s + ") · #" + strconv.Itoa(p.Number) + " · " + p.Label + " · " + p.Status + "\n"
+		result += "- [Proposal " + s + "](" + webPath + ":p/" + s + ") · #" + strconv.Itoa(p.Number) + " · " + p.Label + " · " + p.Status + "\n"
 	}
 	if start > 20 {
-		result += "\n[Older proposals](:page/" + strconv.Itoa(page+1) + ")"
+		result += "\n[Older proposals](" + webPath + ":page/" + strconv.Itoa(page+1) + ")"
 	}
 	return result + "\n\n" + roles
 }
