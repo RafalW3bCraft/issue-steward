@@ -6,7 +6,7 @@ Issue Steward suggests one label for a public GitHub issue. A maintainer signs a
 
 [Open the Onyx review page](https://onyx.testnets.gno.land/r/g1v6u8skv7n7l5cwhhs76twys96nx3773fejl2y3/issuesteward) · [Check package approval](https://gpas.onyx.testnets.gno.land/?path=gno.land/r/g1v6u8skv7n7l5cwhhs76twys96nx3773fejl2y3/issuesteward)
 
-Onyx accepted the package at block **1,825,730**. Its transaction hash is `0B368996B391CE480E0E6851646CA6BDD2C73D39A74F1602ABD960672DE385D7`. A page headed **Not Yet Enabled** means the network has received the package and an approver must enable it before anyone can use it. Once configured, the review page shows the repository and signer addresses. Open a proposal to see the requested label, decision, and any worker receipt. [Issue #2](https://github.com/RafalW3bCraft/issue-steward/issues/2) tracks the public testnet walkthrough.
+Onyx accepted the package at block **1,825,730**. Its transaction hash is `0B368996B391CE480E0E6851646CA6BDD2C73D39A74F1602ABD960672DE385D7`. The realm is live and configured. On [issue #2](https://github.com/RafalW3bCraft/issue-steward/issues/2), the maintainer [rejected proposal 1](https://onyx.testnets.gno.land/r/g1v6u8skv7n7l5cwhhs76twys96nx3773fejl2y3/issuesteward:p/1) at block 1,886,433. Running the worker left the original `help wanted` label in place. The maintainer then [approved proposal 2](https://onyx.testnets.gno.land/r/g1v6u8skv7n7l5cwhhs76twys96nx3773fejl2y3/issuesteward:p/2) at block 1,886,460. The worker added `documentation`, verified both labels on GitHub and recorded its receipt at block 1,886,487. Both proposals use the same issue digest and model suggestion. [Watch the 21-second Onyx receipt walkthrough](media/onyx-walkthrough.mp4).
 
 ## Follow a real issue
 
