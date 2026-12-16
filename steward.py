@@ -163,7 +163,14 @@ class Chain:
         fields = encoded.split("|")
         if len(fields) != 8 or fields[0] != "1" or fields[6] not in LABELS:
             raise Stop("Unsupported on-chain proposal")
-        return dict(zip(("version", "repo", "repo_id", "issue_id", "number", "digest", "label", "status"), fields))
+        proposal = dict(zip(("version", "repo", "repo_id", "issue_id", "number", "digest", "label", "status"), fields))
+        if (not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", proposal["repo"])
+                or any(part in {".", ".."} for part in proposal["repo"].split("/"))
+                or not all(re.fullmatch(r"[1-9][0-9]{0,19}", proposal[key]) for key in ("repo_id", "issue_id", "number"))
+                or not re.fullmatch(r"[0-9a-f]{64}", proposal["digest"])
+                or proposal["status"] not in {"pending", "approved", "rejected", "observed", "already_present", "stale"}):
+            raise Stop("The RPC returned invalid proposal data. Check the network and realm path before retrying.")
+        return proposal
 
 
 def suggest(issue):

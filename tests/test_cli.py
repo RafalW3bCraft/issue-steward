@@ -40,6 +40,20 @@ class CliSafety(unittest.TestCase):
                 steward.execute(chain, github, "demo/issue-steward", 1)
         self.assertEqual(github.mock_calls, [])
 
+    def test_malformed_proposal_stops_before_github_or_signing(self):
+        chain = object.__new__(steward.Chain)
+        github = Mock()
+        fields = ["1", "demo/project", "123", "456", "2", "a" * 64, "documentation", "approved"]
+        for index, invalid in ((1, "../project"), (2, ""), (3, "0"), (4, "-1"),
+                               (5, "incomplete"), (7, "unknown")):
+            malformed = fields.copy()
+            malformed[index] = invalid
+            with (self.subTest(field=index), patch.object(chain, "read_string", return_value="|".join(malformed)),
+                  patch.object(chain, "call") as sign, self.assertRaisesRegex(steward.Stop, "invalid proposal")):
+                steward.execute(chain, github, "demo/project", 1)
+            sign.assert_not_called()
+        self.assertEqual(github.mock_calls, [])
+
     def test_missing_config_identifies_setting(self):
         with patch.dict(os.environ, {}, clear=True), self.assertRaisesRegex(steward.Stop, "Set GNO_RPC"):
             steward.Chain()
